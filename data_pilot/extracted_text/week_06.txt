@@ -1,0 +1,296 @@
+===== TRANG 1 =====
+05/10/2026
+Text Classification I
+One Pipeline, Many Classifiers
+NLP —Buổi 6
+1
+Mục tiêu của Buổi 6
+Hiểu bài toán supervised text classification: X, y, label.
+Chia train/test đúng cách và tránh data leakage.
+Xây pipeline TF-IDF + classifier bằng scikit-learn.
+Huấn luyện 3 classifier: Naive Bayes, Logistic Regression, Linear SVM.
+So sánh kết quả bằng metric cơ bản và đọc nhanh prediction sai.
+Lưu predictions/model để dùng tiếp ở Buổi 7.
+Key message: cùng một pipeline, chỉ thay classifier thì so sánh mới công bằng.
+2
+1
+
+===== TRANG 2 =====
+05/10/2026
+Kết nối từ Buổi 5 sang Buổi 6
+Buổi 4 Buổi 5 Buổi 6
+BoW / TF-IDF Word Embeddings Classification
+Đã có vector cho document.
+Bây giờ dùng vector đó để dự đoán nhãn.
+Câu nối: representation không phải đích cuối; representation là đầu vào cho model.
+3
+Bài toán hôm nay: phân loại bài báo
+Input Output
+“Apple giới thiệu chip AI mới
+Công nghệ
+cho máy tính cá nhân...”
+Máy học từ các bài báo đã có label.
+Với bài mới, model dự đoán category phù hợp.
+Đây là supervised learning: cần dữ liệu + đáp án.
+Phân loại văn bản = dự đoán nhãn cho một document.
+4
+2
+
+===== TRANG 3 =====
+05/10/2026
+X và y trong text classification
+X y
+text/document label/category
+X = df["processed_text"]
+y = df["category"]
+X là dữ liệu để model nhìn.
+y là đáp án để model học.
+Câu hỏi cho SV: trong corpus của mình, cột nào là X và cột nào là y?
+5
+Pipeline tổng quát
+Raw TF-IDF Label
+Preprocess Classifier
+article vector prediction
+Điểm mới của Buổi 6
+Không chỉ biểu diễn văn bản thành vector,
+mà dùng vector đó để ra quyết định.
+Text không đi thẳng vào classifier; text phải đi qua representation.
+6
+3
+
+===== TRANG 4 =====
+05/10/2026
+Train/Test split: học và kiểm tra
+Train set
+80%
+Corpus có label
+100%
+Test set
+20%
+Train = bài tập có lời giải
+Test = bài thi chưa từng nhìn thấy
+Không dùng test set để “học”; test set chỉ để kiểm tra khả năng tổng quát.
+7
+Vì sao cần stratify?
+Full dataset Train Test
+Kinh doanh
+70% stratify=y
+70 / 30 70 / 30
+Công nghệ
+30%
+Giữ tỷ lệ class tương tự giữa train và test.
+Nếu split lệch class, metric có thể gây hiểu nhầm.
+8
+4
+
+===== TRANG 5 =====
+05/10/2026
+Lỗi hay gặp: data leakage
+Sai Đúng
+vectorizer.fit_transform(all_doc
+train_test_split(...)
+uments)
+fit TF-IDF trên TRAIN
+train_test_split(...)
+transform TRAIN và TEST
+Test set không được “rò rỉ” vào bước học
+representation.
+Pipeline của scikit-learn giúp giảm nguy cơ fit nhầm trên toàn bộ dữ liệu.
+9
+One Pipeline, Many Classifiers
+Same data Same split Same TF-IDF Change classifier
+Naive Bayes Logistic Regression Linear SVM
+Muốn kết luận model nào hơn, mọi thứ khác phải giữ ổn định.
+10
+5
+
+===== TRANG 6 =====
+05/10/2026
+Classifier 1: Multinomial Naive Bayes
+Trực giác
+Class nào thường đi cùng những từ nào?
+Kinh doanh Công nghệ
+giá • cổ_phiếu • ngân_hàng AI • chip • phần_mềm
+Baseline nhanh, đơn giản, thường rất đáng thử với
+text.
+NB học evidence theo từ/ngữ xuất hiện trong từng class.
+11
+Classifier 2: Logistic Regression
+TF-IDF features Weights Decision
+Một số feature kéo document về class này,
+một số feature kéo về class kia.
+Top features → class A
+Top features → class B
+Logistic Regression dễ inspect hơn: feature nào đang ảnh hưởng mạnh?
+12
+6
+
+===== TRANG 7 =====
+05/10/2026
+Classifier 3: Linear SVM
+Trực giác hình học
+Boundary
+SVM tìm đường phân tách các document vectors.
+Linear SVM là baseline mạnh cho TF-IDF sparse vector.
+13
+Code pattern: chỉ thay classifier
+from sklearn.pipeline import Pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+pipe = Pipeline([
+("tfidf", TfidfVectorizer()),
+("clf", LinearSVC())
+])
+pipe.fit(X_train, y_train)
+y_pred = pipe.predict(X_test)
+Đổi model ở dòng "clf" nhưng giữ nguyên phần
+còn lại.
+Pipeline = representation + classifier nằm trong cùng một object.
+14
+7
+
+===== TRANG 8 =====
+05/10/2026
+Guided Lab: các phần chính
+Load corpus Check labels Split TF-IDF
+Train 3 models Compare Inspect errors Save artefacts
+Sản phẩm cuối: bảng metric + predictions.csv +
+model/vectorizer.
+Buổi 6 tạo “nguyên liệu” cho Error Analysis ở Buổi 7.
+15
+Bước 1: kiểm tra corpus có label
+df = pd.read_csv("classification_corpus.csv")
+df[["title", "category", "processed_text"]].head()
+df["category"].value_counts()
+Cần biết trước:
+Có bao nhiêu class?
+Mỗi class có bao nhiêu mẫu?
+Text có bị rỗng/missing không?
+Class có quá lệch không?
+Dataset quality quyết định độ tin cậy của kết quả classifier.
+16
+8
+
+===== TRANG 9 =====
+05/10/2026
+Baseline rất đơn giản: đoán class nhiều nhất
+Corpus DummyClassifier majority class
+Nếu model phức tạp không vượt baseline,
+ta chưa có lý do dùng nó.
+DummyClassifier(strategy="most_frequent")
+Baseline không “xịn”, nhưng giúp ta biết kết quả có đáng tin không.
+17
+Kết quả sơ bộ: so sánh 3 classifier
+Model Accuracy Precision Recall F1
+Naive Bayes 0.84 0.82 0.79 0.80
+Logistic Regression 0.87 0.86 0.84 0.85
+Linear SVM 0.89 0.88 0.87 0.87
+Bảng này mới là điểm bắt đầu, chưa phải kết luận cuối.
+Accuracy cao hơn không tự động có nghĩa là model “tốt nhất”.
+18
+9
+
+===== TRANG 10 =====
+05/10/2026
+Metrics: chỉ đọc sơ bộ ở Buổi 6
+Accuracy Precision Recall F1
+Hôm nay: biết tạo report và đọc con số chính.
+Buổi 7: phân tích sâu metric theo class, imbalance và lỗi.
+Không để phần evaluation “ăn mất” trọng tâm pipeline của Buổi 6.
+19
+Confusion matrix: nhìn nhanh model nhầm gì
+Pred: Kinh doanh Pred: Công nghệ
+True: Kinh doanh 80 12
+True: Công nghệ 9 65
+Không chỉ hỏi “đúng bao nhiêu?”,
+mà hỏi “sai theo kiểu nào?”.
+Confusion matrix là cửa vào của Error Analysis.
+20
+10
+
+===== TRANG 11 =====
+05/10/2026
+Đọc prediction sai bằng mắt
+title true pred
+Công ty công nghệ đầu tư 2.000 tỷ vào AI Kinh doanh Công nghệ
+Cổ phiếu chip bán dẫn tăng mạnh Công nghệ Kinh doanh
+Ngân hàng ra mắt trợ lý AI cho khách hàng Kinh doanh Công nghệ
+Text có vocabulary của cả hai class?
+Title quá ngắn hoặc label mơ hồ?
+Model sai thật hay label cũng gây tranh luận?
+Code chạy đúng chưa đủ; output NLP phải được đọc và phân tích.
+21
+Mini-demo: thử câu tự viết
+samples = [
+"Giá vàng và cổ phiếu ngân hàng tăng mạnh",
+"Apple giới thiệu chip AI mới",
+"Công ty công nghệ đầu tư 2.000 tỷ đồng vào AI"
+]
+pipe.predict(samples)
+Câu 3 cố tình mơ hồ:
+Kinh doanh hay Công nghệ?
+Một ví dụ tốt phải tạo ra thảo luận, không chỉ tạo ra output.
+22
+11
+
+===== TRANG 12 =====
+05/10/2026
+Extension: TF-IDF vs Average Word2Vec
+Experiment 1 Experiment 2
+Same TF-IDF Same classifier
+Different classifiers Different representations
+Buổi 5 đã tạo document vectors.
+Cuối Lab 6 có thể thử Logistic Regression trên Average Word2Vec.
+Lưu ý: không dùng MultinomialNB cho vector có giá trị âm.
+Representation và classifier là hai khối có thể thay độc lập.
+23
+Sản phẩm cuối Buổi 6
+Notebook đã chạy toàn bộ pipeline classification.
+Bảng kết quả: NB vs Logistic Regression vs Linear SVM.
+classification_results.csv
+predictions.csv: title, true_label, predicted_label, correct.
+model/vectorizer hoặc pipeline .joblib để dùng tiếp.
+predictions.csv
+→ input cho Buổi 7
+Artefact tốt giúp buổi sau bắt đầu bằng phân tích, không phải viết lại code.
+24
+12
+
+===== TRANG 13 =====
+05/10/2026
+Mini-lab cho sinh viên
+Train 3 classifiers trên cùng split.
+Tạo bảng metric so sánh.
+Chọn model tốt nhất tạm thời và nêu lý do.
+In ít nhất 5 prediction sai.
+Viết 3 nhận xét: model đang nhầm kiểu gì?
+Không chấp nhận kết luận chỉ ghi: “accuracy cao
+nhất”.
+Kết luận phải có bằng chứng từ metric và ví dụ lỗi.
+25
+Gợi ý nhịp dạy 4 tiết
+Tiết Trọng tâm Hoạt động
+1 Problem + X/y + split Đặt bài toán và kiểm tra label
+2 3 classifier Trực giác NB / LR / SVM
+3 Guided Lab TF-IDF + Pipeline + train model
+4 Compare + inspect Metric sơ bộ, prediction sai, lưu file
+Giữ lý thuyết vừa đủ; thời gian chính dành cho pipeline
+chạy được.
+Mục tiêu là SV nhìn được toàn bộ flow, không phải học sâu thuật toán ML.
+26
+13
+
+===== TRANG 14 =====
+05/10/2026
+Cầu nối sang Buổi 7
+Buổi 6 Buổi 7
+predictions.csv
+Train + predict Evaluate + improve
+Câu hỏi kết buổi:
+“Accuracy cao nhất có thật sự là model tốt nhất?”
+Buổi 7 biến kết quả thành phân tích và cải tiến có lý do.
+27
+Buổi 6 chốt lại
+Text → Vector → Classifier → Prediction → Evaluation
+One Pipeline, Many Classifiers
+28
+14
